@@ -270,14 +270,28 @@ function clearFilters() {
   history.replaceState(null, '', 'services.html');
 }
 
-function book(id) {
-  const s = CampusData.getServices().find(x => x.id === id);
-  if (s) notify('Booking request sent to ' + s.provider + '. They will confirm shortly.');
+/* Services listed by approved providers come from the server; the built-in ones are sample listings. */
+let serverServices = [];
+function allServices() { return [...serverServices, ...CampusData.getServices()]; }
+
+async function book(id) {
+  const s = allServices().find(x => x.id === id);
+  if (!s) return;
+  if (!s.serverId) { notify('Booking request sent to ' + s.provider + '. (Sample listing: real providers confirm from their dashboard.)'); return; }
+  const me = await CampusAPI.me();
+  if (!me) { location.href = 'login.html?next=' + encodeURIComponent('services.html'); return; }
+  if (me.type !== 'student') { notify('Only student accounts can book services.', 'info'); return; }
+  const note = prompt('Booking request to ' + s.provider + ' for "' + s.name + '".\nWhen do you need it, and any details?', '');
+  if (note === null) return;
+  try {
+    await CampusAPI.book(s.serverId, note);
+    notify('Booking request sent to ' + s.provider + '. Track it on your dashboard.', 'check-circle');
+  } catch (e) { notify(e.message, 'warning'); }
 }
 
 function render() {
   const q = document.getElementById('svcSearch').value.trim().toLowerCase();
-  const list = CampusData.getServices().filter(s =>
+  const list = allServices().filter(s =>
     (activeTab === 'All' || s.cat === activeTab) &&
     (!q || s.name.toLowerCase().includes(q) || s.provider.toLowerCase().includes(q) || (s.cat || '').toLowerCase().includes(q))
   );
@@ -291,7 +305,7 @@ function render() {
       </div>
       <h3 class="svc-name">${esc(s.name)}</h3>
       <div class="svc-provider">${esc(s.provider)}</div>
-      <div class="stars">★ ${esc(s.rating)} <span>(${esc(s.reviews)} reviews)</span></div>
+      <div class="stars">${s.rating ? `★ ${esc(s.rating)} <span>(${esc(s.reviews)} review${s.reviews == 1 ? '' : 's'})</span>` : '<span>No ratings yet</span>'}</div>
       <div class="svc-meta">
         <span><i class="ph ph-map-pin"></i>${esc(s.location)}</span>
         <span><i class="ph ph-clock"></i>${esc(s.hours)}</span>
@@ -308,6 +322,10 @@ function render() {
   if (q) document.getElementById('svcSearch').value = q;
   buildTabs();
   render();
+  CampusAPI.services().then(list => {
+    serverServices = list.map(s => ({ ...s, id: CampusAPI.ID_OFFSET + s.id, serverId: s.id, badge: 'New' }));
+    render();
+  }).catch(() => { /* server offline: sample listings only */ });
 })();
 </script>
 </body>

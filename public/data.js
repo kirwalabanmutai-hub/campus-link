@@ -181,8 +181,23 @@
     postGig(gig)        { return call('POST', '/api/my/gigs', gig).then(d => d.gig); },
     deleteGig(id)       { return call('DELETE', '/api/my/gigs/' + id); },
 
+    /* students: gig applications (FR6) */
+    applyGig(id, message) { return call('POST', '/api/gigs/' + id + '/apply', { message }); },
+    withdrawGig(id)     { return call('DELETE', '/api/gigs/' + id + '/apply'); },
+
+    /* services and bookings (FR3, FR4, FR10, FR11) */
+    services()          { return call('GET', '/api/services').then(d => d.services); },
+    myServices()        { return call('GET', '/api/my/services').then(d => d.services); },
+    addService(s)       { return call('POST', '/api/my/services', s).then(d => d.service); },
+    deleteService(id)   { return call('DELETE', '/api/my/services/' + id); },
+    book(serviceId, note) { return call('POST', '/api/bookings', { serviceId, note }).then(d => d.booking); },
+    myBookings()        { return call('GET', '/api/my/bookings').then(d => d.bookings); },
+    setBookingStatus(id, status) { return call('POST', '/api/bookings/' + id + '/status', { status }).then(d => d.booking); },
+    rateBooking(id, stars, review) { return call('POST', '/api/bookings/' + id + '/rating', { stars, review }).then(d => d.booking); },
+
     /* admin */
-    adminSellers()      { return call('GET', '/api/admin/sellers').then(d => d.sellers); },
+    adminStats()        { return call('GET', '/api/admin/stats'); },
+    adminSellers()     { return call('GET', '/api/admin/sellers').then(d => d.sellers); },
     sellerDocUrl(id, kind) { return '/api/admin/sellers/' + id + '/docs/' + kind; },
     decide(id, status, note) { return call('POST', '/api/admin/sellers/' + id + '/decision', { status, note }).then(d => d.seller); },
     adminGigs()         { return call('GET', '/api/admin/gigs').then(d => d.gigs); },

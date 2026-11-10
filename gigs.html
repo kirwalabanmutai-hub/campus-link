@@ -407,7 +407,7 @@ function renderGigs() {
       <div class="gig-footer">
         <div>
           <span class="gig-budget">${esc(g.budget)}</span>
-          <div class="poster"><span class="avatar">${esc(g.poster || '··')}</span>${(g.applicants || 0) + (done ? 1 : 0)} applied</div>
+          <div class="poster"><span class="avatar">${esc(g.poster || '··')}</span>${applicantCount(g)} applied</div>
           ${g.org ? `<div class="gig-org"><i class="ph ph-buildings"></i> ${esc(g.org)} · ${esc(g.campus)}</div>` : ''}
         </div>
         <button class="btn btn-sm ${done ? 'applied-btn' : 'btn-outline'}" onclick="openApply(${Number(g.id)})">
@@ -459,7 +459,7 @@ function openApply(id) {
   document.getElementById('apTitle').textContent = g.title;
   document.getElementById('apBudget').textContent = g.budget;
   document.getElementById('apPoster').textContent = 'Posted ' + (g.posted || 'just now');
-  document.getElementById('apApplicants').textContent = ((g.applicants || 0) + (viewing ? 1 : 0)) + ' applied so far';
+  document.getElementById('apApplicants').textContent = applicantCount(g) + ' applied so far';
 
   // edit vs read-only view
   ['apNote', 'apCounter', 'apNoteHint', 'apFilesHint', 'apDrop'].forEach(i => document.getElementById(i).hidden = viewing);
@@ -549,7 +549,10 @@ function renderFiles(readOnly) {
   drop.addEventListener('drop', e => addFiles(e.dataTransfer.files));
 })();
 
-function submitApplication(e) {
+/* Server gigs already count this student's application; sample gigs add it locally. */
+function applicantCount(g) { return (g.applicants || 0) + (!g.serverId && appliedGigs.has(g.id) ? 1 : 0); }
+
+async function submitApplication(e) {
   e.preventDefault();
   const note = document.getElementById('apNote').value.trim();
   const link = document.getElementById('apLink').value.trim();
@@ -567,6 +570,18 @@ function submitApplication(e) {
 
   if (firstBad) { firstBad.focus(); return; }
 
+  // Real gigs from recruiters: the application is sent to the server so the recruiter sees it.
+  const gig = allGigs().find(x => x.id === apGigId);
+  if (gig && gig.serverId) {
+    const me = await CampusAPI.me();
+    if (!me) { location.href = 'login.html?next=gigs.html'; return; }
+    if (me.type !== 'student') { notify('Only student accounts can apply for gigs.', 'info'); return; }
+    const avail = document.getElementById('apAvail').value;
+    try { await CampusAPI.applyGig(gig.serverId, note + (link ? '\nPortfolio: ' + link : '') + (avail ? '\nAvailability: ' + avail : '')); }
+    catch (err) { notify(err.message, 'warning'); return; }
+    gig.applicants = (gig.applicants || 0) + 1;
+  }
+
   applications[apGigId] = {
     note, link,
     availability: document.getElementById('apAvail').value,
@@ -581,8 +596,13 @@ function submitApplication(e) {
   notify('Application sent with ' + apFiles.length + ' file' + (apFiles.length !== 1 ? 's' : '') + '. Track it on your dashboard.', 'paper-plane-tilt');
 }
 
-function withdrawApplication() {
+async function withdrawApplication() {
   if (!confirm('Withdraw your application for this gig?')) return;
+  const gig = allGigs().find(x => x.id === apGigId);
+  if (gig && gig.serverId) {
+    try { await CampusAPI.withdrawGig(gig.serverId); } catch (err) { notify(err.message, 'warning'); return; }
+    gig.applicants = Math.max(0, (gig.applicants || 1) - 1);
+  }
   appliedGigs.delete(apGigId);
   delete applications[apGigId];
   saveApps();
@@ -601,10 +621,11 @@ function ago(iso) {
 CampusAPI.gigs().then(list => {
   serverGigs = list.map(g => ({
     id: CampusAPI.ID_OFFSET + g.id, title: g.title, desc: g.desc, cat: g.cat, skills: g.skills,
-    budget: 'Ksh ' + g.budget.toLocaleString(), posted: ago(g.createdAt), applicants: 0,
+    budget: 'Ksh ' + g.budget.toLocaleString(), posted: ago(g.createdAt), applicants: g.applicants || 0, serverId: g.id,
     poster: (g.poster || '').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase(),
     org: g.poster, campus: g.campus,
   }));
+  list.forEach(g => { if (g.applied) appliedGigs.add(CampusAPI.ID_OFFSET + g.id); });
   renderGigs();
 }).catch(() => { /* server offline: built-in gigs only */ });
 

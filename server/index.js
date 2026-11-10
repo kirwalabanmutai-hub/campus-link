@@ -5,6 +5,7 @@
 import express from 'express';
 import multer from 'multer';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
+import bcrypt from 'bcryptjs';
 import { mkdirSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -48,12 +49,12 @@ const isKenyanPhone = p => /^(\+?254|0)(7|1)\d{8}$/.test((p || '').replace(/[\s-
 const isUrl = u => /^https?:\/\/\S+\.\S+/.test(u || '');
 const str = (v, max = 200) => String(v ?? '').trim().slice(0, max);
 
-/* ── Passwords (scrypt) and sessions (random token in an HttpOnly cookie, hash stored) ── */
-function hashPassword(pw) {
-  const salt = randomBytes(16);
-  return 'scrypt$' + salt.toString('hex') + '$' + scryptSync(pw, salt, 64).toString('hex');
-}
+/* ── Passwords (bcrypt) and sessions (random token in an HttpOnly cookie, hash stored) ──
+   Accounts created before the switch to bcrypt keep their scrypt hash and are upgraded on next sign-in. */
+const BCRYPT_ROUNDS = 10;
+const hashPassword = pw => bcrypt.hashSync(pw, BCRYPT_ROUNDS);
 function verifyPassword(pw, stored) {
+  if (/^\$2[aby]\$/.test(String(stored))) return bcrypt.compareSync(pw, stored);
   const [, saltHex, hashHex] = String(stored).split('$');
   if (!saltHex || !hashHex) return false;
   const want = Buffer.from(hashHex, 'hex');
@@ -124,8 +125,8 @@ const need = (...types) => (req, res, next) => {
   next();
 };
 const needApprovedSeller = (req, res, next) => {
-  if (!req.user || req.user.type !== 'business') return res.status(403).json({ error: 'Only business accounts can list products.' });
-  if (req.user.status !== 'approved') return res.status(403).json({ error: 'Your business must be approved by an admin before you can list products.' });
+  if (!req.user || req.user.type !== 'business') return res.status(403).json({ error: 'Only provider and business accounts can list products or services.' });
+  if (req.user.status !== 'approved') return res.status(403).json({ error: 'Your business must be approved by an admin before you can list products or services.' });
   next();
 };
 
@@ -209,6 +210,7 @@ app.post('/api/auth/login', (req, res) => {
     return res.status(401).json({ error: 'Wrong email or password.' });
   }
   failures.delete(key);
+  if (!String(u.password_hash).startsWith('$2')) db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hashPassword(password), u.id);
   startSession(res, u.id);
   res.json({ user: publicUser(u) });
 });
@@ -248,10 +250,102 @@ app.get('/api/products', (req, res) => {
 const gigOut = g => ({
   id: g.id, title: g.title, desc: g.description, cat: g.cat, budget: g.budget,
   skills: g.skills ? JSON.parse(g.skills) : [], campus: g.campus, poster: g.org_name, createdAt: g.created_at,
+  applicants: g.applicants ?? 0,
 });
-app.get('/api/gigs', (_req, res) => {
-  const rows = db.prepare('SELECT g.*, u.org_name FROM gigs g JOIN users u ON u.id = g.poster_id ORDER BY g.created_at DESC').all();
-  res.json({ gigs: rows.map(gigOut) });
+app.get('/api/gigs', (req, res) => {
+  const rows = db.prepare('SELECT g.*, u.org_name, (SELECT COUNT(*) FROM applications a WHERE a.gig_id = g.id) AS applicants FROM gigs g JOIN users u ON u.id = g.poster_id ORDER BY g.created_at DESC').all();
+  const mine = req.user ? new Set(db.prepare('SELECT gig_id FROM applications WHERE student_id = ?').all(req.user.id).map(r => r.gig_id)) : new Set();
+  res.json({ gigs: rows.map(g => ({ ...gigOut(g), applied: mine.has(g.id) })) });
+});
+
+/* ── Students: apply for and withdraw from gigs (FR6) ── */
+app.post('/api/gigs/:id/apply', need('student'), (req, res) => {
+  const gig = db.prepare('SELECT id FROM gigs WHERE id = ?').get(Number(req.params.id));
+  if (!gig) return res.status(404).json({ error: 'Gig not found.' });
+  db.prepare('INSERT OR IGNORE INTO applications (gig_id, student_id, message) VALUES (?, ?, ?)').run(gig.id, req.user.id, str(req.body?.message, 1000));
+  res.status(201).json({ ok: true });
+});
+app.delete('/api/gigs/:id/apply', need('student'), (req, res) => {
+  db.prepare('DELETE FROM applications WHERE gig_id = ? AND student_id = ?').run(Number(req.params.id), req.user.id);
+  res.json({ ok: true });
+});
+
+/* ── Services from providers (FR3, FR4, FR10) ── */
+const SERVICE_CATS = ['Printing', 'Laundry', 'Academic', 'Food', 'Housing', 'Repairs', 'Writing', 'Movers'];
+const SERVICE_Q = `SELECT s.*, u.org_name, u.campus,
+  (SELECT ROUND(AVG(b.stars), 1) FROM bookings b WHERE b.service_id = s.id AND b.stars IS NOT NULL) AS rating,
+  (SELECT COUNT(*) FROM bookings b WHERE b.service_id = s.id AND b.stars IS NOT NULL) AS reviews
+  FROM services s JOIN users u ON u.id = s.provider_id`;
+const serviceOut = s => ({
+  id: s.id, providerId: s.provider_id, provider: s.org_name, campus: s.campus, name: s.name, cat: s.cat,
+  price: s.price, location: s.location, hours: s.hours, description: s.description,
+  rating: s.rating, reviews: s.reviews, createdAt: s.created_at,
+});
+app.get('/api/services', (_req, res) => {
+  const rows = db.prepare(SERVICE_Q + " WHERE u.status = 'approved' ORDER BY s.created_at DESC").all();
+  res.json({ services: rows.map(serviceOut) });
+});
+app.get('/api/my/services', need('business'), (req, res) => {
+  res.json({ services: db.prepare(SERVICE_Q + ' WHERE s.provider_id = ? ORDER BY s.created_at DESC').all(req.user.id).map(serviceOut) });
+});
+app.post('/api/my/services', needApprovedSeller, (req, res) => {
+  const b = req.body || {}, errors = {};
+  const v = { name: str(b.name, 100), cat: SERVICE_CATS.includes(b.cat) ? b.cat : null, price: str(b.price, 40),
+    location: str(b.location, 100), hours: str(b.hours, 60), description: str(b.description, 1000) };
+  if (v.name.length < 3) errors.name = 'Enter the name of the service.';
+  if (!v.cat) errors.cat = 'Choose a category.';
+  if (!v.price) errors.price = 'Enter a price, e.g. Ksh 30/page.';
+  if (!v.location) errors.location = 'Enter where the service is offered.';
+  if (!v.hours) errors.hours = 'Enter your opening hours, e.g. 8am-6pm.';
+  if (Object.keys(errors).length) return res.status(400).json({ errors });
+  const info = db.prepare('INSERT INTO services (provider_id, name, cat, price, location, hours, description) VALUES (?, ?, ?, ?, ?, ?, ?)')
+    .run(req.user.id, v.name, v.cat, v.price, v.location, v.hours, v.description);
+  res.status(201).json({ service: serviceOut(db.prepare(SERVICE_Q + ' WHERE s.id = ?').get(Number(info.lastInsertRowid))) });
+});
+app.delete('/api/my/services/:id', need('business'), (req, res) => {
+  const r = db.prepare('DELETE FROM services WHERE id = ? AND provider_id = ?').run(Number(req.params.id), req.user.id);
+  if (!r.changes) return res.status(404).json({ error: 'Service not found.' });
+  res.json({ ok: true });
+});
+
+/* ── Bookings: students request, providers reply, students rate (FR4, FR11) ── */
+const BOOKING_Q = `SELECT b.*, s.name AS service_name, s.provider_id, p.org_name AS provider_name,
+  st.first_name || ' ' || st.last_name AS student_name, st.email AS student_email
+  FROM bookings b JOIN services s ON s.id = b.service_id JOIN users p ON p.id = s.provider_id JOIN users st ON st.id = b.student_id`;
+const bookingOut = b => ({
+  id: b.id, serviceId: b.service_id, serviceName: b.service_name, provider: b.provider_name,
+  student: b.student_name, studentEmail: b.student_email, note: b.note, status: b.status,
+  stars: b.stars, review: b.review, createdAt: b.created_at,
+});
+const oneBooking = id => bookingOut(db.prepare(BOOKING_Q + ' WHERE b.id = ?').get(id));
+app.post('/api/bookings', need('student'), (req, res) => {
+  const svc = db.prepare(SERVICE_Q + " WHERE s.id = ? AND u.status = 'approved'").get(Number(req.body?.serviceId));
+  if (!svc) return res.status(404).json({ error: 'That service is no longer available.' });
+  const info = db.prepare('INSERT INTO bookings (service_id, student_id, note) VALUES (?, ?, ?)').run(svc.id, req.user.id, str(req.body?.note, 500));
+  res.status(201).json({ booking: oneBooking(Number(info.lastInsertRowid)) });
+});
+app.get('/api/my/bookings', need('student', 'business'), (req, res) => {
+  const rows = req.user.type === 'student'
+    ? db.prepare(BOOKING_Q + ' WHERE b.student_id = ? ORDER BY b.created_at DESC').all(req.user.id)
+    : db.prepare(BOOKING_Q + ' WHERE s.provider_id = ? ORDER BY b.created_at DESC').all(req.user.id);
+  res.json({ bookings: rows.map(bookingOut) });
+});
+app.post('/api/bookings/:id/status', need('business'), (req, res) => {
+  const status = req.body?.status;
+  if (!['confirmed', 'declined', 'completed'].includes(status)) return res.status(400).json({ error: 'Choose confirm, decline or completed.' });
+  const b = db.prepare(BOOKING_Q + ' WHERE b.id = ? AND s.provider_id = ?').get(Number(req.params.id), req.user.id);
+  if (!b) return res.status(404).json({ error: 'Booking not found.' });
+  db.prepare('UPDATE bookings SET status = ? WHERE id = ?').run(status, b.id);
+  res.json({ booking: oneBooking(b.id) });
+});
+app.post('/api/bookings/:id/rating', need('student'), (req, res) => {
+  const stars = Math.round(Number(req.body?.stars));
+  if (!(stars >= 1 && stars <= 5)) return res.status(400).json({ error: 'Choose between 1 and 5 stars.' });
+  const b = db.prepare('SELECT * FROM bookings WHERE id = ? AND student_id = ?').get(Number(req.params.id), req.user.id);
+  if (!b) return res.status(404).json({ error: 'Booking not found.' });
+  if (!['confirmed', 'completed'].includes(b.status)) return res.status(400).json({ error: 'You can rate a service once the provider has confirmed your booking.' });
+  db.prepare('UPDATE bookings SET stars = ?, review = ? WHERE id = ?').run(stars, str(req.body?.review, 500), b.id);
+  res.json({ booking: oneBooking(b.id) });
 });
 
 /* ── Approved sellers: manage their own products ── */
@@ -361,7 +455,7 @@ app.get('/api/my/documents', need('business'), (req, res) => {
 
 /* ── Recruiters: post and remove gigs ── */
 app.get('/api/my/gigs', need('recruiter'), (req, res) => {
-  const rows = db.prepare('SELECT g.*, u.org_name FROM gigs g JOIN users u ON u.id = g.poster_id WHERE g.poster_id = ? ORDER BY g.created_at DESC').all(req.user.id);
+  const rows = db.prepare('SELECT g.*, u.org_name, (SELECT COUNT(*) FROM applications a WHERE a.gig_id = g.id) AS applicants FROM gigs g JOIN users u ON u.id = g.poster_id WHERE g.poster_id = ? ORDER BY g.created_at DESC').all(req.user.id);
   res.json({ gigs: rows.map(gigOut) });
 });
 app.post('/api/my/gigs', need('recruiter'), (req, res) => {
@@ -378,7 +472,7 @@ app.post('/api/my/gigs', need('recruiter'), (req, res) => {
   if (Object.keys(errors).length) return res.status(400).json({ errors });
   const info = db.prepare('INSERT INTO gigs (poster_id, title, description, cat, budget, skills, campus) VALUES (?, ?, ?, ?, ?, ?, ?)')
     .run(req.user.id, g.title, g.description, g.cat, g.budget, JSON.stringify(g.skills), req.user.campus);
-  const row = db.prepare('SELECT g.*, u.org_name FROM gigs g JOIN users u ON u.id = g.poster_id WHERE g.id = ?').get(Number(info.lastInsertRowid));
+  const row = db.prepare('SELECT g.*, u.org_name, (SELECT COUNT(*) FROM applications a WHERE a.gig_id = g.id) AS applicants FROM gigs g JOIN users u ON u.id = g.poster_id WHERE g.id = ?').get(Number(info.lastInsertRowid));
   res.status(201).json({ gig: gigOut(row) });
 });
 app.delete('/api/my/gigs/:id', need('recruiter'), (req, res) => {
@@ -387,7 +481,15 @@ app.delete('/api/my/gigs/:id', need('recruiter'), (req, res) => {
   res.json({ ok: true });
 });
 
-/* ── Admin: seller verification and gig moderation ── */
+/* ── Admin: seller verification, gig moderation and summary counts (FR14) ── */
+app.get('/api/admin/stats', need('admin'), (_req, res) => {
+  const byType = {};
+  for (const r of db.prepare('SELECT type, COUNT(*) n FROM users GROUP BY type').all()) byType[r.type] = r.n;
+  const n = sql => db.prepare(sql).get().n;
+  res.json({ users: Object.values(byType).reduce((a, b) => a + b, 0), byType,
+    services: n('SELECT COUNT(*) n FROM services'), gigs: n('SELECT COUNT(*) n FROM gigs'),
+    bookings: n('SELECT COUNT(*) n FROM bookings'), applications: n('SELECT COUNT(*) n FROM applications') });
+});
 app.get('/api/admin/sellers', need('admin'), (_req, res) => {
   const sellers = db.prepare(`SELECT * FROM users WHERE type = 'business' ORDER BY created_at DESC`).all().map(u => {
     const docs = {};
@@ -419,7 +521,7 @@ app.post('/api/admin/sellers/:id/decision', need('admin'), (req, res) => {
 });
 
 app.get('/api/admin/gigs', need('admin'), (_req, res) => {
-  const rows = db.prepare('SELECT g.*, u.org_name FROM gigs g JOIN users u ON u.id = g.poster_id ORDER BY g.created_at DESC').all();
+  const rows = db.prepare('SELECT g.*, u.org_name, (SELECT COUNT(*) FROM applications a WHERE a.gig_id = g.id) AS applicants FROM gigs g JOIN users u ON u.id = g.poster_id ORDER BY g.created_at DESC').all();
   res.json({ gigs: rows.map(gigOut) });
 });
 app.delete('/api/admin/gigs/:id', need('admin'), (req, res) => {
@@ -459,4 +561,11 @@ if (adminEmail && process.env.ADMIN_PASSWORD) {
   console.warn('No admin account yet. Set ADMIN_EMAIL and ADMIN_PASSWORD in .env and restart to create one.');
 }
 
-app.listen(PORT, () => console.log(`CampusLink server on http://localhost:${PORT}` + (existsSync(DIST_DIR) ? ' (serving dist/)' : '')));
+app.listen(PORT, () => console.log(`CampusLink server on http://localhost:${PORT}` + (existsSync(DIST_DIR) ? ' (serving dist/)' : '')))
+  .on('error', err => {
+    if (err.code !== 'EADDRINUSE') throw err;
+    console.error(`\nPort ${PORT} is already in use, probably by another CampusLink server that is still running.\n` +
+      `Stop it (close its terminal or press Ctrl+C there), or find it with:  netstat -ano | findstr :${PORT}\n` +
+      `then end that PID in Task Manager. Or run on another port: set PORT (and API_PORT for Vite) to e.g. 3002.\n`);
+    process.exit(1);
+  });

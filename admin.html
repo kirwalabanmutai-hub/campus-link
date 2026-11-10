@@ -1095,8 +1095,17 @@ function renderOverview() {
     <div class="stat-card"><div class="stat-icon" style="background:#10b98122">🛍️</div><div class="stat-val" style="color:var(--primary)">${c.services}</div><div class="stat-lbl">Total Services</div></div>
     <div class="stat-card"><div class="stat-icon" style="background:#3b82f622">💼</div><div class="stat-val" style="color:var(--accent)">${c.gigs}</div><div class="stat-lbl">Active Gigs</div></div>
     <div class="stat-card"><div class="stat-icon" style="background:#f59e0b22">🏷️</div><div class="stat-val" style="color:var(--warn)">${c.categories}</div><div class="stat-lbl">Categories</div></div>
-    <div class="stat-card"><div class="stat-icon" style="background:#22c55e22">👥</div><div class="stat-val" style="color:var(--success)">10K+</div><div class="stat-lbl">Registered Users</div></div>
+    <div class="stat-card"><div class="stat-icon" style="background:#22c55e22">👥</div><div class="stat-val" style="color:var(--success)" id="statUsers">…</div><div class="stat-lbl" id="statUsersLbl">Registered Users</div></div>
   `;
+  /* Live counts from the server: users by type, plus services and gigs posted by real accounts (FR14) */
+  CampusAPI.adminStats().then(st => {
+    const t = st.byType || {};
+    document.getElementById('statUsers').textContent = st.users.toLocaleString();
+    document.getElementById('statUsersLbl').textContent = `Registered Users (${t.student || 0} students · ${t.business || 0} providers · ${t.recruiter || 0} recruiters)`;
+    const vals = document.querySelectorAll('#overviewStats .stat-val');
+    vals[0].textContent = c.services + st.services;
+    vals[1].textContent = c.gigs + st.gigs;
+  }).catch(() => { document.getElementById('statUsers').textContent = '—'; });
   const svcs = CampusData.getServices().slice(-4).reverse();
   document.getElementById('recentServices').innerHTML = svcs.map(s => `
     <div class="recent-item">

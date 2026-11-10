@@ -299,6 +299,29 @@
             <div class="sp-products" id="pList"></div>
           </div>
         </div>
+
+        <!-- Services and booking requests (FR10, FR11) -->
+        <div class="sp-layout" style="margin-top:2rem">
+          <form id="serviceForm" class="card sp-card" novalidate>
+            <h2 class="sp-h2">List a service</h2>
+            <p class="sp-muted">Services such as printing, laundry or repairs appear on the Services page. Students send you booking requests, which you confirm here.</p>
+            <div class="form-group"><label class="label" for="svName">Service name</label><input class="input" id="svName" maxlength="100" placeholder="e.g. Colour printing"><p class="sp-ferr" data-sverr="name"></p></div>
+            <div class="sp-grid2">
+              <div class="form-group"><label class="label" for="svCat">Category</label><select class="input" id="svCat"><option value="">Choose…</option><option>Printing</option><option>Laundry</option><option>Academic</option><option>Food</option><option>Housing</option><option>Repairs</option><option>Writing</option><option>Movers</option></select><p class="sp-ferr" data-sverr="cat"></p></div>
+              <div class="form-group"><label class="label" for="svPrice">Price</label><input class="input" id="svPrice" maxlength="40" placeholder="Ksh 30/page"><p class="sp-ferr" data-sverr="price"></p></div>
+              <div class="form-group"><label class="label" for="svLoc">Location</label><input class="input" id="svLoc" maxlength="100" placeholder="Block A, Room 2"><p class="sp-ferr" data-sverr="location"></p></div>
+              <div class="form-group"><label class="label" for="svHours">Opening hours</label><input class="input" id="svHours" maxlength="60" placeholder="8am–8pm"><p class="sp-ferr" data-sverr="hours"></p></div>
+            </div>
+            <div class="form-group"><label class="label" for="svDesc">Description <span class="sp-muted">(optional)</span></label><textarea class="input" id="svDesc" rows="2" maxlength="1000"></textarea></div>
+            <button class="btn btn-primary" type="submit"><i class="ph ph-plus"></i> List service</button>
+          </form>
+          <div>
+            <div class="sp-list-head"><h2 class="sp-h2">Booking requests <span class="sp-count" id="bCount">0</span></h2></div>
+            <div class="mg-list" id="bList"></div>
+            <div class="sp-list-head" style="margin-top:1.5rem"><h2 class="sp-h2">Your services <span class="sp-count" id="sCount">0</span></h2></div>
+            <div class="mg-list" id="sList"></div>
+          </div>
+        </div>
       </div>
     </div>
   </section>
@@ -411,7 +434,7 @@ $('docForm').addEventListener('submit', async e => {
 async function showManager() {
   $('manager').hidden = false;
   $('viewShopBtn').hidden = false;
-  $('approvedText').textContent = 'Products you add here are shown to students at ' + me.campus + ' on the shop page, under "Sold by ' + me.orgName + '".';
+  $('approvedText').textContent = 'Products and services you add here are shown to students at ' + me.campus + ' on the shop page, under "Sold by ' + me.orgName + '".';
   const meta = await CampusAPI.meta();
   $('pfType').innerHTML = meta.clothingTypes.map(t => `<option>${esc(t)}</option>`).join('');
   $('pfGender').innerHTML = meta.genders.map(g => `<option>${esc(g)}</option>`).join('');
@@ -420,7 +443,46 @@ async function showManager() {
   if (/food|meal|snack/i.test(me.category)) document.querySelector('input[name=dept][value=Food]').checked = true;
   syncDept(); renderSizes();
   loadProducts();
+  loadServices();
 }
+
+/* ── Services and bookings ── */
+async function loadServices() {
+  const [services, bookings] = await Promise.all([CampusAPI.myServices(), CampusAPI.myBookings()]);
+  $('sCount').textContent = services.length;
+  $('sList').innerHTML = services.map(s => `<div class="mg-item"><div><strong>${esc(s.name)}</strong><span>${esc(s.cat)} · ${esc(s.price)} · ${esc(s.location)} · ${esc(s.hours)} · ${s.rating ? '★ ' + s.rating + ' from ' + s.reviews + ' rating' + (s.reviews === 1 ? '' : 's') : 'no ratings yet'}</span></div>
+    <button class="btn btn-ghost btn-sm" data-sdel="${s.id}"><i class="ph ph-trash"></i> Remove</button></div>`).join('')
+    || '<p class="mg-empty">No services listed yet.</p>';
+  const open = bookings.filter(b => b.status === 'pending').length;
+  $('bCount').textContent = open;
+  $('bList').innerHTML = bookings.map(b => `<div class="mg-item"><div><strong>${esc(b.serviceName)}</strong><span>${esc(b.student)} (${esc(b.studentEmail)}) · ${new Date(b.createdAt).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}${b.note ? ' · “' + esc(b.note) + '”' : ''}${b.stars ? ' · rated ★ ' + b.stars + (b.review ? ': “' + esc(b.review) + '”' : '') : ''}</span></div>
+    ${b.status === 'pending' ? `<button class="btn btn-primary btn-sm" data-bk="${b.id}" data-st="confirmed">Confirm</button><button class="btn btn-ghost btn-sm" data-bk="${b.id}" data-st="declined">Decline</button>`
+      : b.status === 'confirmed' ? `<button class="btn btn-ghost btn-sm" data-bk="${b.id}" data-st="completed">Mark done</button>` : `<span class="badge">${esc(b.status)}</span>`}</div>`).join('')
+    || '<p class="mg-empty">No booking requests yet.</p>';
+}
+$('sList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-sdel]'); if (!b) return;
+  if (!confirm('Remove this service? Students will no longer see it.')) return;
+  await CampusAPI.deleteService(b.dataset.sdel); notify('Service removed.', 'trash'); loadServices();
+});
+$('bList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-bk]'); if (!b) return;
+  try { await CampusAPI.setBookingStatus(b.dataset.bk, b.dataset.st); notify('Booking ' + b.dataset.st + '.', 'check'); loadServices(); }
+  catch (ex) { notify(ex.message, 'warning'); }
+});
+$('serviceForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  document.querySelectorAll('[data-sverr]').forEach(p => p.textContent = '');
+  const v = id => $(id).value.trim();
+  try {
+    await CampusAPI.addService({ name: v('svName'), cat: v('svCat'), price: v('svPrice'), location: v('svLoc'), hours: v('svHours'), description: v('svDesc') });
+    e.target.reset(); notify('Service listed. Students can book it on the Services page.', 'storefront'); loadServices();
+  } catch (ex) {
+    const errs = Object.entries(ex.errors || {});
+    if (!errs.length) return notify(ex.message, 'warning');
+    errs.forEach(([f, m]) => { const p = document.querySelector('[data-sverr="' + f + '"]'); if (p) p.textContent = m; });
+  }
+});
 
 const dept = () => document.querySelector('input[name=dept]:checked').value;
 function syncDept() { document.querySelectorAll('[data-dept]').forEach(el => el.hidden = el.dataset.dept !== dept()); }

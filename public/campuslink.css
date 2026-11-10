@@ -508,3 +508,11 @@ body.has-cart .float-help { bottom: 5.5rem; }
 .photo-badge b { display: block; font-family: var(--font-head); font-size: 1.05rem; }
 .photo-badge span { color: var(--dim); font-size: .78rem; }
 .photo-badge i { font-size: 1.5rem; color: var(--maroon); }
+
+/* Compact lists: posted gigs, bookings, provider services (dashboard and seller pages) */
+.mg-list { display: grid; gap: .5rem; }
+.mg-item { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; padding: .7rem .85rem; border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.mg-item > div { flex: 1; min-width: 200px; }
+.mg-item strong { display: block; font-size: .92rem; }
+.mg-item > div > span { color: var(--muted); font-size: .8rem; }
+.mg-empty { color: var(--muted); font-size: .88rem; }

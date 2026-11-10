@@ -78,6 +78,41 @@ export function openDb(file) {
       campus      TEXT NOT NULL,
       created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
     );
+
+    -- Students' applications to recruiter gigs (FR6, FR12).
+    CREATE TABLE IF NOT EXISTS applications (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      gig_id      INTEGER NOT NULL REFERENCES gigs(id) ON DELETE CASCADE,
+      student_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      message     TEXT,
+      created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now')),
+      UNIQUE (gig_id, student_id)
+    );
+
+    -- Services listed by approved providers (FR10).
+    CREATE TABLE IF NOT EXISTS services (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      provider_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      name        TEXT NOT NULL,
+      cat         TEXT NOT NULL,
+      price       TEXT NOT NULL,
+      location    TEXT NOT NULL,
+      hours       TEXT NOT NULL,
+      description TEXT,
+      created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    );
+
+    -- Booking requests from students to providers, and the rating left afterwards (FR4, FR11).
+    CREATE TABLE IF NOT EXISTS bookings (
+      id          INTEGER PRIMARY KEY AUTOINCREMENT,
+      service_id  INTEGER NOT NULL REFERENCES services(id) ON DELETE CASCADE,
+      student_id  INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      note        TEXT,
+      status      TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','confirmed','declined','completed')),
+      stars       INTEGER CHECK (stars BETWEEN 1 AND 5),
+      review      TEXT,
+      created_at  TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ','now'))
+    );
   `);
   return db;
 }

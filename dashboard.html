@@ -64,12 +64,6 @@
     .gf-err { color: #b91c1c; font-size: .78rem; margin-top: .25rem; }
     .gf-err:empty { display: none; }
     .mg-sub { font-size: .95rem; margin: 0 0 .6rem; padding-top: 1rem; border-top: 1px solid var(--border); }
-    .mg-list { display: grid; gap: .5rem; }
-    .mg-item { display: flex; align-items: center; gap: .6rem; padding: .7rem .85rem; border: 1px solid var(--border); border-radius: var(--radius-sm); }
-    .mg-item div { flex: 1; min-width: 0; }
-    .mg-item strong { display: block; font-size: .92rem; }
-    .mg-item span { color: var(--muted); font-size: .8rem; }
-    .mg-empty { color: var(--muted); font-size: .88rem; }
     @media (max-width: 700px) { .gf-row { grid-template-columns: 1fr; } }
   </style>
 </head>
@@ -237,6 +231,11 @@
         <h3 class="mg-sub">Your posted gigs</h3>
         <div id="mgList" class="mg-list"></div>
       </section>
+      <!-- Students: booking requests sent to providers, with a rating once confirmed (FR4, FR11) -->
+      <section id="my-bookings" class="card my-gigs" hidden>
+        <div class="card-head"><h2 class="card-title">My service bookings</h2><a href="services.html" class="see-all">Book a service <i class="ph ph-arrow-right"></i></a></div>
+        <div id="bkList" class="mg-list"></div>
+      </section>
       <div class="stat-cards">
         <a href="wallet.html#transactions" class="stat-card">
           <div class="stat-top">Earned this month <i class="ph ph-coins"></i></div>
@@ -341,7 +340,7 @@
     if (me.type === 'admin') { location.href = 'admin.html'; return; }
     document.getElementById('greeting').textContent += ', ' + me.firstName;
     const sub = document.getElementById('greetSub');
-    if (me.type === 'student') sub.textContent = me.campus + " · here's how your month is going.";
+    if (me.type === 'student') { sub.textContent = me.campus + " · here's how your month is going."; setupBookings(); }
     if (me.type === 'recruiter') { sub.textContent = me.orgName + ' · hiring at ' + me.campus; setupGigs(me); }
     if (me.type === 'business') {
       sub.textContent = me.orgName + ' · near ' + me.campus;
@@ -352,8 +351,8 @@
                     text: "You can't sell yet. An admin is checking your KRA PIN certificate, business permit and shop location. This usually takes 1–2 working days.",
                     btn: '<a class="btn btn-ghost btn-sm" href="seller.html">View my application</a>' },
         approved: { icon: 'seal-check', title: 'Verified seller',
-                    text: 'Your shop is approved. Students at ' + esc(me.campus) + ' can find ' + esc(me.orgName) + ' and the products you list.',
-                    btn: '<a class="btn btn-primary btn-sm" href="seller.html">Manage my products</a>' },
+                    text: 'Your shop is approved. Students at ' + esc(me.campus) + ' can find ' + esc(me.orgName) + ', book your services and buy the products you list.',
+                    btn: '<a class="btn btn-primary btn-sm" href="seller.html">Manage services &amp; products</a>' },
         rejected: { icon: 'x-circle', title: 'Verification not approved',
                     text: 'Reason from our team: ' + esc(note) + ". Upload corrected documents and we'll review them again.",
                     btn: '<a class="btn btn-primary btn-sm" href="seller.html">Fix and resubmit</a>' },
@@ -377,7 +376,7 @@
     const list = document.getElementById('mgList');
     async function load() {
       const gigs = await CampusAPI.myGigs();
-      list.innerHTML = gigs.map(g => `<div class="mg-item"><div><strong>${esc(g.title)}</strong><span>${esc(g.cat)} · Ksh ${g.budget.toLocaleString()} · posted ${new Date(g.createdAt).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}</span></div>
+      list.innerHTML = gigs.map(g => `<div class="mg-item"><div><strong>${esc(g.title)}</strong><span>${esc(g.cat)} · Ksh ${g.budget.toLocaleString()} · <strong>${g.applicants} applicant${g.applicants === 1 ? '' : 's'}</strong> · posted ${new Date(g.createdAt).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}</span></div>
         <a class="btn btn-ghost btn-sm" href="gigs.html">View</a><button class="btn btn-ghost btn-sm" data-del="${g.id}"><i class="ph ph-trash"></i> Remove</button></div>`).join('')
         || "<p class=\"mg-empty\">You haven't posted any gigs yet.</p>";
     }
@@ -400,6 +399,31 @@
         if (!errs.length) return notify(err.message, 'warning');
         errs.forEach(([f, m]) => { const p = document.querySelector('.gf-err[data-err="' + f + '"]'); if (p) p.textContent = m; });
       }
+    });
+    load();
+  }
+
+  /* Students: their booking requests, the provider's reply, and a 1–5 star rating once confirmed */
+  async function setupBookings() {
+    const sec = document.getElementById('my-bookings'), list = document.getElementById('bkList');
+    const LABEL = { pending: ['badge-warn', 'Waiting for provider'], confirmed: ['badge-primary', 'Confirmed'], declined: ['badge-danger', 'Declined'], completed: ['badge-success', 'Completed'] };
+    async function load() {
+      const bookings = await CampusAPI.myBookings().catch(() => []);
+      sec.hidden = !bookings.length;
+      list.innerHTML = bookings.map(b => {
+        const [cls, txt] = LABEL[b.status] || ['', b.status];
+        const canRate = ['confirmed', 'completed'].includes(b.status);
+        const rate = b.stars ? `<span class="text-xs">You rated ★ ${b.stars}</span>`
+          : canRate ? `<select class="input" style="width:auto;padding:.3rem .5rem" data-stars="${b.id}" aria-label="Rate ${esc(b.serviceName)}"><option value="">Rate…</option>${[5,4,3,2,1].map(n => `<option value="${n}">${'★'.repeat(n)}</option>`).join('')}</select>` : '';
+        return `<div class="mg-item"><div><strong>${esc(b.serviceName)}</strong><span>${esc(b.provider)} · requested ${new Date(b.createdAt).toLocaleDateString('en-KE', { day: 'numeric', month: 'short' })}${b.note ? ' · “' + esc(b.note) + '”' : ''}</span></div>
+          <span class="badge ${cls}">${txt}</span>${rate}</div>`;
+      }).join('');
+    }
+    list.addEventListener('change', async e => {
+      const sel = e.target.closest('[data-stars]'); if (!sel || !sel.value) return;
+      const review = prompt('Add a short review (optional):', '') || '';
+      try { await CampusAPI.rateBooking(sel.dataset.stars, Number(sel.value), review); notify('Thanks, your rating was saved.', 'star'); load(); }
+      catch (err) { notify(err.message, 'warning'); }
     });
     load();
   }

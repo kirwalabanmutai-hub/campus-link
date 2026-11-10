@@ -14,12 +14,15 @@ products are shown only to students at the campus they chose.
 
 ## Running it on your computer
 
-Open two terminals in this folder:
+Run `npm run dev` in this folder. It starts both parts together, and Ctrl+C stops both:
 
-| Terminal | Command | What it does |
-|---|---|---|
-| 1 | `npm run server` | Starts the CampusLink server (accounts, uploads, products, gigs) on port 3001 |
-| 2 | `npm run dev` | Starts the website at http://localhost:5173 and forwards `/api` to the server |
+- the CampusLink server (accounts, uploads, products, gigs) on port 3001
+- the website at http://localhost:5173, which forwards `/api` to the server
+
+To run them separately, use `npm run server` and `npm run dev:site` in two terminals.
+
+Always open the site through http://localhost:5173. Double-clicking an `.html` file or using
+VS Code Live Server can't reach the server.
 
 Sign in with the admin email and password at `/login.html` to open the admin panel.
 
