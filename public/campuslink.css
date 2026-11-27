@@ -408,6 +408,7 @@ h1, h2, h3, .serif { font-family: var(--font-head); font-weight: 700; letter-spa
   max-width: var(--wrap); margin: 1.5rem auto 0;
   display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
   color: #94a3b8; font-size: .82rem;
+  padding-right: 4.75rem; /* keep the Admin link clear of the floating chat button */
 }
 .footer-bottom a:hover { color: var(--gold); }
 @media (max-width: 860px) { .footer-grid { grid-template-columns: 1fr 1fr; } .footer-brand { grid-column: 1 / -1; } }
