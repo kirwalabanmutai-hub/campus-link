@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CampusLink — shared stylesheet
+   Campus Connect — shared stylesheet
    Institutional palette: deep navy, maroon and gold on a light slate page.
    Outfit for headings, Plus Jakarta Sans for text. Every page reads these tokens.
    ========================================================================== */
@@ -107,6 +107,8 @@ h1, h2, h3, .serif { font-family: var(--font-head); font-weight: 700; letter-spa
   font-family: var(--font); font-size: .68rem; font-weight: 700; letter-spacing: .02em; flex-shrink: 0;
 }
 .logo-accent { color: var(--maroon); }
+.logo > span:last-child { white-space: nowrap; }
+@media (max-width: 420px) { .logo { font-size: 1.12rem; gap: .45rem; } .logo-mark { width: 32px; height: 32px; } }
 
 .nav-links { display: flex; align-items: center; gap: .15rem; flex: 1; }
 .nav-wrap { position: relative; }
@@ -176,8 +178,9 @@ h1, h2, h3, .serif { font-family: var(--font-head); font-weight: 700; letter-spa
 .mobile-toggle { display: none; margin-left: auto; flex-shrink: 0; }
 .mobile-close-btn:hover, .mobile-toggle:hover { border-color: var(--border2); }
 
-@media (max-width: 980px) {
+@media (max-width: 1120px) {
   .navbar-inner { gap: 1rem; }
+  .mobile-toggle { margin-left: 0; }
   .mobile-toggle, .mobile-nav-head { display: flex; }
   .nav-actions .btn-ghost { display: none; }
 

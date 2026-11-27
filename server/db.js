@@ -1,4 +1,4 @@
-// SQLite database for CampusLink accounts, seller verification, products and gigs.
+// SQLite database for Campus Connect accounts, seller verification, products and gigs.
 // Uses Node's built-in node:sqlite, so there is nothing native to install.
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';

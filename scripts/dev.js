@@ -1,4 +1,4 @@
-// `npm run dev`: starts the CampusLink API server and the Vite site together.
+// `npm run dev`: starts the Campus Connect API server and the Vite site together.
 // The site proxies /api and /uploads to the server, so both must be running.
 // Ctrl+C stops both.
 import { spawn } from 'node:child_process';

@@ -30,8 +30,8 @@ export default function Footer() {
       <div className="footer-inner">
         <div className="footer-brand">
           <Link to="/" className="navbar-logo" style={{ marginBottom: '1rem' }}>
-            <span className="logo-mark">CL</span>
-            <span className="logo-text">Campus<span className="logo-accent">Link</span></span>
+            <span className="logo-mark">CC</span>
+            <span className="logo-text">Campus <span className="logo-accent">Connect</span></span>
           </Link>
           <p className="footer-tagline">
             AI-Powered Campus Services &amp; Opportunities Platform connecting students,
@@ -64,7 +64,7 @@ export default function Footer() {
       </div>
 
       <div className="footer-bottom">
-        <p>&copy; {new Date().getFullYear()} CampusLink. All rights reserved.</p>
+        <p>&copy; {new Date().getFullYear()} Campus Connect. All rights reserved.</p>
         <p>Built with ♥ for African Students</p>
       </div>
     </footer>

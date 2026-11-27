@@ -1,4 +1,4 @@
-/* CampusLink — shared site script
+/* Campus Connect — shared site script
    - header dropdowns (hover on desktop, tap on touch)
    - mobile drawer
    - window.notify(msg)      small toast message

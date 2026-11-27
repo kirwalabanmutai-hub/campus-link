@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Admin — CampusLink</title>
+<title>Admin — Campus Connect</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml"/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -370,7 +370,7 @@ tbody tr:hover{background:var(--card2)}
 </head>
 <body>
 <!-- Shown until an admin is signed in -->
-<div id="adminGate" class="admin-gate"><div class="ag-box"><div class="logo-mark">CL</div><h1 id="agTitle">Checking your sign-in…</h1><p id="agText"></p><div id="agBtns"></div></div></div>
+<div id="adminGate" class="admin-gate"><div class="ag-box"><div class="logo-mark">CC</div><h1 id="agTitle">Checking your sign-in…</h1><p id="agText"></p><div id="agBtns"></div></div></div>
 
 <!-- Overlay -->
 <div id="overlay" onclick="closeSidebar()"></div>
@@ -378,8 +378,8 @@ tbody tr:hover{background:var(--card2)}
 <!-- ── Sidebar ── -->
 <aside id="sidebar">
   <div class="sidebar-logo">
-    <div class="logo-mark">CL</div>
-    <span>Campus<span class="logo-accent">Link</span> <span style="color:var(--dim);font-size:.7rem;font-weight:500">Admin</span></span>
+    <div class="logo-mark">CC</div>
+    <span>Campus <span class="logo-accent">Connect</span> <span style="color:var(--dim);font-size:.7rem;font-weight:500">Admin</span></span>
   </div>
 
   <nav class="sidebar-nav">
@@ -609,7 +609,7 @@ tbody tr:hover{background:var(--card2)}
     <!-- ══ SETTINGS ══ -->
     <div id="panel-settings" class="panel">
       <div class="panel-header">
-        <div><div class="panel-title">Site Settings</div><div class="panel-sub">Manage your CampusLink configuration</div></div>
+        <div><div class="panel-title">Site Settings</div><div class="panel-sub">Manage your Campus Connect configuration</div></div>
       </div>
       <div class="settings-form">
         <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem">
@@ -904,7 +904,7 @@ function confirm(title, sub, onOk) {
   btn.onclick = () => { closeModal('confirmModal'); onOk(); };
 }
 
-/* ── Seller verification (data from the CampusLink server) ── */
+/* ── Seller verification (data from the Campus Connect server) ── */
 const escA = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const fmtDate = iso => iso ? new Date(iso).toLocaleString('en-KE', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' }) : '';
 const STATUS_LABEL = { pending:'Pending', approved:'Approved', rejected:'Rejected' };
@@ -925,10 +925,10 @@ async function adminGate() {
     if (!r.ok) throw new Error();
     me = (await r.json()).user;
   } catch (e) {
-    set("Can't reach the server", 'The CampusLink server is not running or not reachable. Start it with "npm run server" and reload this page.', '<button class="btn btn-primary" onclick="location.reload()">Reload</button>');
+    set("Can't reach the server", 'The Campus Connect server is not running or not reachable. Start it with "npm run server" and reload this page.', '<button class="btn btn-primary" onclick="location.reload()">Reload</button>');
     return false;
   }
-  if (!me) { set('Admin sign-in required', 'Sign in with the admin account to manage CampusLink.', '<a class="btn btn-primary" href="login.html?next=admin.html">Sign in</a><a class="btn btn-ghost" href="home.html">Back to site</a>'); return false; }
+  if (!me) { set('Admin sign-in required', 'Sign in with the admin account to manage Campus Connect.', '<a class="btn btn-primary" href="login.html?next=admin.html">Sign in</a><a class="btn btn-ghost" href="home.html">Back to site</a>'); return false; }
   if (me.type !== 'admin') { set('Admins only', 'You are signed in as ' + me.email + ', which is not an admin account.', '<button class="btn btn-primary" onclick="adminSignOut()">Sign in as admin</button><a class="btn btn-ghost" href="dashboard.html">My dashboard</a>'); return false; }
   document.getElementById('adminWho').textContent = me.email;
   gate.hidden = true;

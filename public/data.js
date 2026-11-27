@@ -1,10 +1,10 @@
-/* CampusLink shared data layer — persists to localStorage */
+/* Campus Connect shared data layer — persists to localStorage */
 ;(function () {
   const KEY = 'campuslink_v1';
 
   const DEFAULT = {
     settings: {
-      siteName: 'CampusLink',
+      siteName: 'Campus Connect',
       tagline: 'Campus services, work and payments in one place',
       email: 'campuslink@gmail.com',
       phone: '+254 700 000 000',
@@ -130,7 +130,7 @@
 })();
 
 /* ── CampusAPI: accounts, seller verification, seller products and posted gigs ──
-   Talks to the CampusLink server (server/index.js). Every call returns a promise.
+   Talks to the Campus Connect server (server/index.js). Every call returns a promise.
    Failed calls reject with an Error that has .status and .errors ({ field: message }). */
 ;(function () {
   async function call(method, url, body) {
@@ -139,7 +139,7 @@
     else if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
     let res;
     try { res = await fetch(url, opts); }
-    catch (e) { const err = new Error("Can't reach the CampusLink server. Check your connection and try again."); err.status = 0; throw err; }
+    catch (e) { const err = new Error("Can't reach the Campus Connect server. Check your connection and try again."); err.status = 0; throw err; }
     let data = {};
     try { data = await res.json(); } catch (e) { /* empty or non-JSON reply */ }
     if (!res.ok) {

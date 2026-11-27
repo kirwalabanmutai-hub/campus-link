@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
-<title>Shop — CampusLink</title>
+<title>Shop — Campus Connect</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" />
-  <link rel="stylesheet" href="/campuslink.css" />
+  <link rel="stylesheet" href="/campus-connect.css" />
 <style>
 /* ── Shop-specific styles ── */
 .shop-layout{display:grid;grid-template-columns:220px 1fr;gap:1.5rem;align-items:start}
@@ -254,10 +254,10 @@
 <div class="nav-overlay" id="navOverlay" onclick="closeMobileNav()"></div>
 <header class="navbar">
   <div class="navbar-inner">
-    <a href="home.html" class="logo" aria-label="CampusLink home"><span class="logo-mark">CL</span><span>Campus<span class="logo-accent">Link</span></span></a>
+    <a href="home.html" class="logo" aria-label="Campus Connect home"><span class="logo-mark">CC</span><span>Campus <span class="logo-accent">Connect</span></span></a>
     <nav class="nav-links" id="mainNav" aria-label="Main">
       <div class="mobile-nav-head">
-        <a href="home.html" class="logo"><span class="logo-mark">CL</span><span>Campus<span class="logo-accent">Link</span></span></a>
+        <a href="home.html" class="logo"><span class="logo-mark">CC</span><span>Campus <span class="logo-accent">Connect</span></span></a>
         <button class="mobile-close-btn" onclick="closeMobileNav()" aria-label="Close menu"><i class="ph ph-x"></i></button>
       </div>
       <div class="nav-wrap">
@@ -374,7 +374,7 @@
       <div class="nearby-head">
         <div>
           <h2 id="nearbyTitle"><i class="ph ph-map-pin"></i> <span>Shops near <span id="nearbyCampusName"></span></span></h2>
-          <p>Local businesses checked by CampusLink: KRA PIN, business permit and shop location.</p>
+          <p>Local businesses checked by Campus Connect: KRA PIN, business permit and shop location.</p>
         </div>
         <label class="nearby-pick"><span>Campus</span><select id="nearbyCampus" onchange="setNearbyCampus(this.value)"></select></label>
       </div>
@@ -547,7 +547,7 @@
 <footer class="footer">
   <div class="footer-grid">
     <div class="footer-brand">
-      <a href="home.html" class="logo"><span class="logo-mark">CL</span><span>Campus<span class="logo-accent">Link</span></span></a>
+      <a href="home.html" class="logo"><span class="logo-mark">CC</span><span>Campus <span class="logo-accent">Connect</span></span></a>
       <p>A marketplace for campus life: book services, buy essentials, find paid work and pay with M-Pesa. Built in Nairobi.</p>
     </div>
     <div class="footer-col"><h4>Explore</h4><ul>
@@ -569,7 +569,7 @@
     </ul></div>
   </div>
   <div class="footer-bottom">
-    <span>&copy; <span data-year>2026</span> CampusLink</span>
+    <span>&copy; <span data-year>2026</span> Campus Connect</span>
     <a href="admin.html"><i class="ph ph-lock-simple fi-gold"></i> Admin</a>
   </div>
 </footer>
@@ -891,7 +891,7 @@ async function renderNearby() {
     <article class="nb-card">
       <div class="nb-top"><span class="nb-ic"><i class="ph ph-storefront"></i></span>
         <div><h3>${esc(s.name)}</h3><span class="nb-cat">${esc(s.category)}</span></div>
-        <span class="nb-verified" title="Documents checked by CampusLink"><i class="ph ph-seal-check"></i> Verified</span></div>
+        <span class="nb-verified" title="Documents checked by Campus Connect"><i class="ph ph-seal-check"></i> Verified</span></div>
       <p class="nb-loc"><i class="ph ph-map-pin"></i> ${esc(s.landmark)}</p>
       <div class="nb-actions">
         <a class="btn btn-sm btn-primary" href="tel:${esc(s.phone)}"><i class="ph ph-phone"></i> Call</a>

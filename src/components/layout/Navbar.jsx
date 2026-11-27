@@ -23,9 +23,9 @@ export default function Navbar() {
       <div className="navbar-inner">
         {/* Logo */}
         <Link to="/" className="navbar-logo">
-          <span className="logo-mark">CL</span>
+          <span className="logo-mark">CC</span>
           <span className="logo-text">
-            Campus<span className="logo-accent">Link</span>
+            Campus <span className="logo-accent">Connect</span>
           </span>
         </Link>
 

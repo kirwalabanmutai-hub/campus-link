@@ -1,4 +1,4 @@
-# CampusLink
+# Campus Connect
 
 A marketplace for campus life: services, a shop, paid gigs and an M-Pesa wallet.
 Students sign up with their university email and campus. Businesses (for example a
@@ -16,7 +16,7 @@ products are shown only to students at the campus they chose.
 
 Run `npm run dev` in this folder. It starts both parts together, and Ctrl+C stops both:
 
-- the CampusLink server (accounts, uploads, products, gigs) on port 3001
+- the Campus Connect server (accounts, uploads, products, gigs) on port 3001
 - the website at http://localhost:5173, which forwards `/api` to the server
 
 To run them separately, use `npm run server` and `npm run dev:site` in two terminals.

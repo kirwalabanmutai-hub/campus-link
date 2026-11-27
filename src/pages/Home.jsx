@@ -192,7 +192,7 @@ export default function Home() {
         <div className="content-wrapper text-center">
           <h2 className="section-title">Everything You Need on Campus</h2>
           <p className="section-subtitle">
-            CampusLink brings together services, opportunities, AI career tools, and payments
+            Campus Connect brings together services, opportunities, AI career tools, and payments
             into one seamless platform built for African students.
           </p>
           <div className="grid-3">
@@ -215,7 +215,7 @@ export default function Home() {
         <div className="cta-content">
           <h2 className="cta-title">Ready to supercharge your campus life?</h2>
           <p className="cta-sub">
-            Join 10,000+ students and providers already using CampusLink.
+            Join 10,000+ students and providers already using Campus Connect.
           </p>
           <div className="flex gap-4 justify-center wrap">
             <Link to="/register" className="btn btn-primary btn-lg">Create Free Account</Link>

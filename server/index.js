@@ -1,4 +1,4 @@
-// CampusLink server: accounts, seller verification, seller products and recruiter gigs.
+// Campus Connect server: accounts, seller verification, seller products and recruiter gigs.
 //   npm run server        → API on http://localhost:3001 (run `npm run dev` alongside for the site)
 //   npm start             → builds nothing; serves dist/ + API together (run `npm run build` first)
 // Settings come from .env (see .env.example). ADMIN_EMAIL / ADMIN_PASSWORD create the admin account.
@@ -561,10 +561,10 @@ if (adminEmail && process.env.ADMIN_PASSWORD) {
   console.warn('No admin account yet. Set ADMIN_EMAIL and ADMIN_PASSWORD in .env and restart to create one.');
 }
 
-app.listen(PORT, () => console.log(`CampusLink server on http://localhost:${PORT}` + (existsSync(DIST_DIR) ? ' (serving dist/)' : '')))
+app.listen(PORT, () => console.log(`Campus Connect server on http://localhost:${PORT}` + (existsSync(DIST_DIR) ? ' (serving dist/)' : '')))
   .on('error', err => {
     if (err.code !== 'EADDRINUSE') throw err;
-    console.error(`\nPort ${PORT} is already in use, probably by another CampusLink server that is still running.\n` +
+    console.error(`\nPort ${PORT} is already in use, probably by another Campus Connect server that is still running.\n` +
       `Stop it (close its terminal or press Ctrl+C there), or find it with:  netstat -ano | findstr :${PORT}\n` +
       `then end that PID in Task Manager. Or run on another port: set PORT (and API_PORT for Vite) to e.g. 3002.\n`);
     process.exit(1);

@@ -21,12 +21,12 @@ export default function Register() {
 
       <div className="auth-card auth-card--wide fade-up">
         <div className="auth-logo">
-          <span className="logo-mark">CL</span>
-          <span className="logo-text">Campus<span className="logo-accent">Link</span></span>
+          <span className="logo-mark">CC</span>
+          <span className="logo-text">Campus <span className="logo-accent">Connect</span></span>
         </div>
 
         <h1 className="auth-title">Create your account</h1>
-        <p className="auth-sub">Join 10,000+ students on CampusLink</p>
+        <p className="auth-sub">Join 10,000+ students on Campus Connect</p>
 
         {/* Role selector */}
         <div className="role-selector">

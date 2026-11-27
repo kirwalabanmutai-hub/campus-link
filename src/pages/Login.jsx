@@ -15,12 +15,12 @@ export default function Login() {
 
       <div className="auth-card fade-up">
         <div className="auth-logo">
-          <span className="logo-mark">CL</span>
-          <span className="logo-text">Campus<span className="logo-accent">Link</span></span>
+          <span className="logo-mark">CC</span>
+          <span className="logo-text">Campus <span className="logo-accent">Connect</span></span>
         </div>
 
         <h1 className="auth-title">Welcome back</h1>
-        <p className="auth-sub">Sign in to your CampusLink account</p>
+        <p className="auth-sub">Sign in to your Campus Connect account</p>
 
         <form className="auth-form" onSubmit={e => e.preventDefault()}>
           <div className="form-group">

@@ -3,8 +3,8 @@ import react from '@vitejs/plugin-react'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// Every page of the static CampusLink site. Each one is built into dist/.
-// Plain scripts (nav.js, data.js), the shared stylesheet (campuslink.css) and photos
+// Every page of the static Campus Connect site. Each one is built into dist/.
+// Plain scripts (nav.js, data.js), the shared stylesheet (campus-connect.css) and photos
 // live in public/ and are copied as-is, so the stylesheet keeps its place before each
 // page's own <style> block and page-specific rules still override it.
 const pages = [
@@ -13,7 +13,7 @@ const pages = [
 ]
 const rootDir = dirname(fileURLToPath(import.meta.url))
 
-// Accounts, uploads, seller products and posted gigs come from the CampusLink server
+// Accounts, uploads, seller products and posted gigs come from the Campus Connect server
 // (`npm run server`, port 3001). In development Vite forwards those requests to it.
 const API = `http://localhost:${process.env.API_PORT || 3001}`
 

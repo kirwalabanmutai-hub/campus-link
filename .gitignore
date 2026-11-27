@@ -8,5 +8,5 @@ dist/
 # Next.js build output
 .next/
 
-# CampusLink server data (database, uploaded documents and product photos)
+# Campus Connect server data (database, uploaded documents and product photos)
 server/data/

@@ -4,14 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#fbfaf7" />
-  <title>Create an account — CampusLink</title>
+  <title>Create an account — Campus Connect</title>
   <link rel="icon" href="favicon.svg" type="image/svg+xml" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://unpkg.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" />
   <link rel="stylesheet" href="https://unpkg.com/@phosphor-icons/web@2.1.1/src/regular/style.css" />
-  <link rel="stylesheet" href="/campuslink.css" />
+  <link rel="stylesheet" href="/campus-connect.css" />
   <style>
     .auth { min-height: 100vh; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); }
     .auth-side { position: sticky; top: 0; height: 100vh; background: linear-gradient(180deg, rgba(7,23,43,.55) 0%, rgba(11,37,69,.7) 45%, rgba(7,23,43,.95) 100%), url(/images/students-group.webp) center / cover no-repeat; color: #fff; border-right: 4px solid var(--gold); padding: 3rem; display: flex; flex-direction: column; justify-content: space-between; transition: background-image .3s; }
@@ -92,7 +92,7 @@
 <body>
 <div class="auth">
   <aside class="auth-side" id="side">
-    <a href="home.html" class="logo"><span class="logo-mark">CL</span><span>Campus<span class="logo-accent">Link</span></span></a>
+    <a href="home.html" class="logo"><span class="logo-mark">CC</span><span>Campus <span class="logo-accent">Connect</span></span></a>
     <div data-for="student">
       <h2>Free for students. Takes about a minute.</h2>
       <ul>
@@ -106,7 +106,7 @@
       <ol>
         <li><span class="stepn">1</span> Register your business and choose the campus your shop is near</li>
         <li><span class="stepn">2</span> Upload your KRA PIN certificate and business permit</li>
-        <li><span class="stepn">3</span> A CampusLink admin checks your documents and location</li>
+        <li><span class="stepn">3</span> A Campus Connect admin checks your documents and location</li>
         <li><span class="stepn">4</span> Once approved, students at that campus can find your shop</li>
       </ol>
     </div>
@@ -284,7 +284,7 @@
         <p class="err" id="bizConfirmErr" hidden style="margin-top:-.6rem;margin-bottom:.8rem"><i class="ph ph-warning-circle"></i> Please confirm your documents are genuine.</p>
 
         <button type="submit" class="btn btn-primary btn-lg w-full" id="submitBtn">Create student account</button>
-        <p class="terms">By creating an account you agree to CampusLink's terms and privacy policy.</p>
+        <p class="terms">By creating an account you agree to Campus Connect's terms and privacy policy.</p>
       </form>
 
       <p class="auth-footer">Already have an account? <a href="login.html">Sign in</a></p>
